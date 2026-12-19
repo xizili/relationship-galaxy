@@ -4,7 +4,7 @@ import { createMapLayout, mapComponents } from "../src/map-layout.js";
 
 const snapshot = JSON.stringify({ nodes, links });
 const { adjacency, components } = mapComponents(nodes, links);
-assert.deepEqual(components.map((ids) => ids.length), [46, 9, 7, 5, 2, 2, 1, 1]);
+assert.deepEqual(components.map((ids) => ids.length), [47, 9, 7, 5, 2, 2, 1, 1]);
 const layout = createMapLayout(nodes, links);
 for (const [screen, width, height] of [[1440, 1370, 604], [1280, 1210, 510], [1000, 930, 548], [390, 320, 434], [320, 250, 340]]) {
   const footprints = new Map(nodes.map((node) => {
@@ -15,7 +15,7 @@ for (const [screen, width, height] of [[1440, 1370, 604], [1280, 1210, 510], [10
   }));
   const options = { x: 24, y: 190, width, height, footprints };
   const { positions, islands } = layout(options);
-  assert.equal(positions.size, 73);
+  assert.equal(positions.size, nodes.length);
   assert.deepEqual(positions, layout(options).positions, "布局与重置必须可复现");
   for (const [id, p] of positions) {
     assert.ok(Number.isFinite(p.x) && Number.isFinite(p.y));
@@ -34,6 +34,6 @@ for (const [screen, width, height] of [[1440, 1370, 604], [1280, 1210, 510], [10
     minimum = Math.min(minimum, distance);
     assert.ok(distance >= 18, `${screen}: ${entries[i][0]} / ${entries[j][0]} 节点重叠 (${distance})`);
   }
-  console.log(`地图 ${screen}px：73 节点、8 岛屿；最近节点间距 ${minimum.toFixed(1)}px。`);
+  console.log(`地图 ${screen}px：${positions.size} 节点、${islands.length} 岛屿；最近节点间距 ${minimum.toFixed(1)}px。`);
 }
 assert.equal(JSON.stringify({ nodes, links }), snapshot, "布局不得改变人物与关系原数据");

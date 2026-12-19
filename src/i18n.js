@@ -28,10 +28,9 @@ export function t(value) {
   if (language !== "en") return text;
   if (messages[text] !== undefined) return messages[text];
   return text
-    .replace(/(\d+) 位人物与 (\d+) 个主题，包含独立的小网络。由 XMind 节点与显式关系直接整理。/g,
-      "$1 people and $2 topic, including separate small networks. Compiled directly from XMind nodes and explicit relationships.")
+    .replace(/(\d+) 位人物与 (\d+) 个主题/g, "$1 people and $2 个主题")
     .replace(/(\d+) (?:个人物|位人物|位)(?=\s|$|[，。·+])/g, "$1 people")
-    .replace(/(\d+) 个主题/g, "$1 topic")
+    .replace(/(\d+) 个主题/g, (_, count) => `${count} ${count === "1" ? "topic" : "topics"}`)
     .replace(/(\d+) 条主题关系/g, "$1 topic connections")
     .replace(/(\d+) 条关系/g, "$1 connections")
     .replace(/(\d+) 个领域/g, "$1 fields")

@@ -437,7 +437,8 @@ button {
 .timeline-topics { margin: 40px 0; padding-top: 22px; border-top: 1px solid #8884; }
 .timeline-topics h3 { font-size: 18px; }
 .timeline-topics p { font-size: 13px; opacity: 0.7; }
-.timeline-topics .timeline-card { max-width: 420px; }
+.timeline-topics .timeline-card-grid { padding-left: 0; grid-template-columns: repeat(auto-fit, minmax(min(100%, 268px), 1fr)); max-width: 856px; }
+.timeline-topics .timeline-card { gap: 6px; }
 .timeline-portrait-credit { font-size: 10px; line-height: 1.5; opacity: 0.7; }
 .relation-list:not(.overview-list) .relation-row small { white-space: pre-wrap; }
 #app[data-active-view="topology"] .detail-panel-close,

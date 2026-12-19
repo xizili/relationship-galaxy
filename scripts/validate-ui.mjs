@@ -73,17 +73,20 @@ assert.ok(api.scene.getObjectByName("stars")?.isPoints, "保留原有远处星�
 const pointLayers = [];
 api.scene.traverse((object) => { if (object.isPoints) pointLayers.push(object.name); });
 assert.deepEqual(pointLayers, ["stars"], "场景中没有额外的装饰粒子绘制层");
-assert.equal(api.nodeRecords.size, 73);
-assert.equal(api.linkRecords.length, 85);
+assert.equal(api.nodeRecords.size, nodes.length);
+assert.equal(api.linkRecords.length, links.length);
 assert.equal(api.nodeRecords.get("cybernetics").mesh.geometry.type, "ExtrudeGeometry");
+assert.equal(api.nodeRecords.get("own-children").mesh.geometry.type, "ExtrudeGeometry");
 assert.equal(api.nodeRecords.get("freud").mesh.geometry.type, "SphereGeometry");
 for (const record of api.nodeRecords.values()) {
   record.mesh.geometry.computeBoundingBox();
   const bounds = record.mesh.geometry.boundingBox.getSize(new RealThree.Vector3());
   assert.ok(Math.abs(bounds.x - 20) < 1e-4 && Math.abs(bounds.y - 20) < 1e-4, `基础直径不一致：${record.node.id}`);
 }
-assert.equal(api.linkRecords.reduce((sum, record) => sum + record.synapses.length, 0), 100);
+const synapses = api.linkRecords.reduce((sum, record) => sum + record.synapses.length, 0);
+assert.equal(synapses, 103);
 for (const record of api.linkRecords) {
+  if (record.link.target === "own-children") assert.equal(record.synapses[0].userData.t, 1);
   assert.equal(record.synapses.length, record.link.bidirectional ? 2 : record.link.directed ? 1 : 0);
   for (const terminal of record.synapses) {
     assert.equal(terminal.geometry.type, "SphereGeometry");
@@ -122,7 +125,15 @@ for (const node of nodes) {
   assert.equal(api.controls.autoRotate, true, `聚焦不得停止旋转：${node.id}`);
   assert.equal(api.getState().detailPanelOpen, true);
   assert.ok(element("#detailPanelContent").innerHTML.includes(node.cn));
-  assert.ok(element("#detailPanelContent").innerHTML.includes("XMind 节点原文"));
+  const panel = element("#detailPanelContent").innerHTML;
+  if (node.id === "own-children") {
+    assert.doesNotMatch(panel, /XMind 节点原文|原图：/);
+    assert.equal((panel.match(/摘自人物注释/g) ?? []).length, 3);
+    for (const id of ["piaget", "klein", "bateson"]) assert.ok(panel.includes(`data-focus-node="${id}"`));
+  } else {
+    assert.ok(panel.includes("XMind 节点原文"));
+    if (["piaget", "klein", "bateson"].includes(node.id)) assert.ok(panel.includes("→ 研究自家小孩"));
+  }
   assert.ok(api.nodeRecords.get(node.id).mesh.scale.x > 1);
   assert.ok([...api.nodeRecords.values()].filter((record) => record.node.id !== node.id).every((record) => record.mesh.scale.x === 1));
   assert.ok(api.linkRecords.every((record) => !record.pulseMesh.visible));
@@ -135,6 +146,15 @@ for (const node of nodes) {
   assert.equal(element("#galaxyHint").hidden, true);
   assert.ok(!element("#detailPanelContent").innerHTML.includes("<figcaption"));
 }
+for (const query of ["研究自家小孩", "Studying One's Own Children"]) {
+  api.renderSearchResults(query);
+  assert.equal(element("#searchResults").innerHTML.match(/data-search-node="([^"]+)"/)[1], "own-children");
+}
+element("#groupFilters").fire("click", { target: { closest: () => ({ dataset: { group: "psychology" } }) } });
+api.focusNode("own-children");
+assert.deepEqual([...api.nodeRecords].filter(([, item]) => item.material.opacity === 1).map(([id]) => id).sort(),
+  ["bateson", "klein", "own-children", "piaget"]);
+api.enterOverview({ panelOpen: false });
 element("#imageCreditsToggle").fire("click");
 assert.equal(element("#imageCredits").open, true);
 assert.ok(element("#imageCreditsContent").innerHTML.includes("© Peter Potrowl"));
@@ -278,7 +298,8 @@ globalThis.document = doc;
 const { initTimeline } = await import("../src/timeline.js");
 const timelineRoot = new Element();
 const timeline = initTimeline({ root: timelineRoot, nodes, links, groups, onFocusNode() {} });
-assert.equal((timelineRoot.innerHTML.match(/data-node-id=/g) ?? []).length, 73);
+assert.equal((timelineRoot.innerHTML.match(/data-node-id=/g) ?? []).length, nodes.length);
+assert.ok(timelineRoot.innerHTML.includes('data-kind="topic" data-node-id="own-children"'));
 assert.ok(timelineRoot.innerHTML.includes('data-kind="topic" data-node-id="cybernetics"'));
 assert.ok(timelineRoot.innerHTML.includes("前384"));
 assert.ok(timelineRoot.innerHTML.includes("前369"));
@@ -396,4 +417,4 @@ for (const view of ["galaxy", "topology", "timeline"]) {
   assert.ok(element("#detailPanelContent").innerHTML.includes(i18n.linkLabel(links[0])));
   i18n.setLanguage("zh"); assert.deepEqual(api.getState(), relationState);
 }
-console.log("后台交互测试通过：73 节点、85 连线、100 银色突触、全节点侧栏、关系双端聚焦、视图重置、深度栏与图片署名集中展示。");
+console.log(`后台交互测试通过：${nodes.length} 节点、${links.length} 连线、${synapses} 银色突触、全节点侧栏、关系双端聚焦、视图重置、深度栏与图片署名集中展示。`);

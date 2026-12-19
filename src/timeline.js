@@ -99,11 +99,13 @@ export function initTimeline({ root, nodes, links, groups, onFocusNode }) {
   root.insertAdjacentHTML("beforeend", `
     <section class="timeline-topics">
       <h3>跨越年代的主题</h3><p>主题没有出生年，单独列在这里。</p>
+      <div class="timeline-card-grid">
       ${topics.map((node) => `<button type="button" class="timeline-card" data-kind="topic" data-node-id="${node.id}" data-group="${node.group}" style="--card-color:${groups[node.group].css}">
         <span class="topic-card-star" aria-hidden="true">★</span>
         <strong>${escapeHtml(nodeName(node))}</strong><span>${escapeHtml(nodeInfo(node, "role"))}</span>
         <span>${degreeMap.get(node.id) ?? 0} 条主题关系</span>
       </button>`).join("")}
+      </div>
     </section>`);
 
   localizeElement(root);

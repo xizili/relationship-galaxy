@@ -654,7 +654,7 @@ const metadataById = new Map(legacyNodes.map((node) => [node.id, node]));
 export const NODE_RADIUS = 10;
 const visibleTopics = xmind.topics.filter((topic) => topic.kind !== "empty");
 const keyBySourceId = new Map(visibleTopics.map((topic) => [topic.id, topic.key]));
-export const nodes = visibleTopics.map((topic) => {
+const xmindNodes = visibleTopics.map((topic) => {
   const metadata = { ...metadataById.get(topic.key), ...enrichment[topic.key] };
   if (!metadata.cn) throw new Error(`XMind node has no display metadata: ${topic.id}`);
   return {
@@ -707,7 +707,7 @@ function relationshipType(text) {
   return "influence";
 }
 
-export const links = xmind.relationships.map((relation) => {
+const xmindLinks = xmind.relationships.map((relation) => {
   const originalSource = keyBySourceId.get(relation.end1Id);
   const originalTarget = keyBySourceId.get(relation.end2Id);
   if (!originalSource || !originalTarget) throw new Error(`Unresolved XMind relationship: ${relation.id}`);
@@ -729,6 +729,29 @@ export const links = xmind.relationships.map((relation) => {
     weight: 1
   };
 });
+
+// These three notes share a phrase. The star and arrows are site additions,
+// so they have no XMind node or relationship IDs of their own.
+const researchers = ["piaget", "klein", "bateson"].map((id) => xmindNodes.find((node) => node.id === id));
+const center = (axis) => researchers.reduce((sum, node) => sum + node[axis], 0) / researchers.length;
+const childStudy = {
+  id: "own-children", kind: "topic", origin: "node-notes",
+  cn: "研究自家小孩", name: "Studying One’s Own Children",
+  years: "主题节点", birthYear: null, works: [],
+  role: "当研究者也是父母",
+  summary: "在原图中，皮亚杰、梅兰妮·克莱因和格雷戈里·贝特森的名字旁都写着「研究自家小孩」。",
+  ...classificationFor("own-children"),
+  x: center("x"), y: center("y"), z: center("z"), size: NODE_RADIUS
+};
+const childStudyLinks = researchers.map((person) => ({
+  id: `${person.id}-${childStudy.id}`, origin: childStudy.origin,
+  source: person.id, target: childStudy.id, directed: true, bidirectional: false,
+  type: "topic", weight: 1, label: relationTypes.topic.label,
+  fullText: `${person.cn}曾以自己的孩子为研究对象。`
+}));
+
+export const nodes = [...xmindNodes, childStudy];
+export const links = [...xmindLinks, ...childStudyLinks];
 
 export const sourceSummary = {
   people: nodes.filter((node) => node.kind === "person").length,

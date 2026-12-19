@@ -35,7 +35,8 @@ Object.values(groups).map((g) => t(g.label)).forEach(english);
 Object.values(relationTypes).map((r) => t(r.label)).forEach(english);
 Object.values(portraits).flatMap((p) => [p.creator, p.sourceLabel, p.modifications, p.imageNote, p.rightsNote].filter(Boolean)).map(t).forEach(english);
 assert.equal(t("72 位 + 1 个主题"), "72 people + 1 topic");
-assert.equal(t("85 条关系"), "85 connections");
+assert.equal(t("72 位人物与 2 个主题"), "72 people and 2 topics");
+assert.equal(t("88 条关系"), "88 connections");
 assert.equal(t("约前369—前286"), "c. 369–286 BCE");
 
 // A small actual-node-shaped tree exercises reversible static translation.
@@ -88,4 +89,4 @@ assert.doesNotThrow(() => setLanguage("zh"));
 for (const [key, descriptor] of [["window", previousWindow], ["localStorage", previousStorage]]) {
   if (descriptor) Object.defineProperty(globalThis, key, descriptor); else delete globalThis[key];
 }
-console.log("语言检查通过：73 节点、85 关系、领域与署名完整翻译；双向切换、持久化、禁用存储、原文与访客草稿保护。");
+console.log(`语言检查通过：${nodes.length} 节点、${links.length} 关系、领域与署名完整翻译；双向切换、持久化、禁用存储、原文与访客草稿保护。`);

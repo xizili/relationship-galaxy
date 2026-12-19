@@ -286,6 +286,11 @@
       "Second-order cybernetics"
     ]
   },
+  "own-children": {
+    "role": "When researchers are also parents",
+    "summary": "The original notes for Jean Piaget, Melanie Klein, and Gregory Bateson all mention that they studied their own children.",
+    "works": []
+  },
   "cybernetics": {
     "role": "When the observer no longer remains invisible and becomes the environment",
     "summary": "This is a topic in the original map, rather than a person. The star-shaped node connects Mead, Bateson, Maturana, and von Foerster; none of these four connections has a separate relationship label in XMind.",

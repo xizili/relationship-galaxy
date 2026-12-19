@@ -73,9 +73,12 @@ export function mapSpokeCaption(start, end, control, slot = 0, slots = 1) {
   };
   const dx = 2 * ((1 - t) * (control.x - start.x) + t * (end.x - control.x));
   const dy = 2 * ((1 - t) * (control.y - start.y) + t * (end.y - control.y));
-  let angle = Math.atan2(dy, dx);
+  // Offset all captions to the same side of their outward spokes. Flipping
+  // the text for readability must not put two near-vertical labels in one gap.
+  const tangent = Math.atan2(dy, dx);
+  const lane = slots > 1 ? (slot - (slots - 1) / 2) * 54 : -16;
+  let angle = tangent;
   if (angle > Math.PI / 2) angle -= Math.PI;
   if (angle < -Math.PI / 2) angle += Math.PI;
-  const lane = slots > 1 ? (slot - (slots - 1) / 2) * 54 : -16;
-  return { x: point.x - Math.sin(angle) * lane, y: point.y + Math.cos(angle) * lane, angle: angle * 180 / Math.PI };
+  return { x: point.x - Math.sin(tangent) * lane, y: point.y + Math.cos(tangent) * lane, angle: angle * 180 / Math.PI };
 }

@@ -64,7 +64,15 @@ const selectedLinks = [];
 let overviews = 0;
 const map = initTopology({ nodes, links, groups, relationTypes, onFocusNode: (id) => selected.push(id), onFocusLink: (id) => selectedLinks.push(id), onOverview: () => { overviews += 1; } });
 const nodeElements = () => findAll(svg, (e) => Boolean(e.dataset.nodeId));
-assert.equal(nodeElements().length, 73);
+assert.equal(nodeElements().length, nodes.length);
+const stars = nodeElements().filter((el) => el.children.some((child) => child.tag === "polygon" && child.classes.has("topology-node-core")));
+assert.deepEqual(stars.map((el) => el.dataset.nodeId).sort(), ["cybernetics", "own-children"]);
+for (const [index, link] of links.entries()) {
+  if (link.target !== "own-children") continue;
+  const path = findAll(svg, (el) => el.classes.has("topology-edge") && el.dataset.linkIndex === String(index))[0];
+  assert.ok(path.getAttribute("marker-end"));
+  assert.ok(!path.getAttribute("marker-start"));
+}
 const initialTransforms = nodeElements().map((node) => node.getAttribute("transform"));
 setLanguage("en"); map.refreshLanguage();
 assert.equal(nodeElements()[0].getAttribute("aria-label").includes(nodes[0].name), true);
@@ -80,7 +88,7 @@ for (const node of nodeElements()) {
   node.fire("click");
   assert.equal(selected.at(-1), node.dataset.nodeId);
 }
-assert.equal(selected.length, 73);
+assert.equal(selected.length, nodes.length);
 assert.equal(overviews, 0);
 
 const dragged = nodeElements()[0];
@@ -92,7 +100,7 @@ assert.equal(dragged.getAttribute("transform"), beforeDrag, "全览时拖动不�
 svg.fire("pointerup");
 svg.fire("click");
 dragged.fire("click");
-assert.equal(selected.length, 73, "拖动后不得打开错误人物卡");
+assert.equal(selected.length, nodes.length, "拖动后不得打开错误人物卡");
 assert.equal(overviews, 0, "拖动后不得误触全览");
 now += 500;
 svg.fire("click");
@@ -240,6 +248,16 @@ for (const person of nodes) {
   assert.ok(edgeHits().every((e) => !e.classes.has("is-inactive") && e.getAttribute("tabindex") === "0"));
   assert.ok(nodeElements().every((e) => parse(e.children.find((child) => child.classes.has("topology-node-card"))).every((v) => v === 0)));
 }
+// English names and captions can be wider, including on the new topic spokes.
+setLanguage("en");
+map.refreshLanguage();
+for (const id of ["own-children", "piaget", "klein", "bateson", "cybernetics", "freud"]) {
+  map.update({ selectedNodeId: id, selectedLinkIndex: null, contextNodeId: null, overviewMode: false, depthMode: "1" });
+  verifyLabelClearance();
+}
+setLanguage("zh");
+map.refreshLanguage();
+
 // Even “all depths” keeps unrelated edge input disabled during person focus.
 map.update({ selectedNodeId: "freud", selectedLinkIndex: null, contextNodeId: null, overviewMode: false, depthMode: "all" });
 assert.equal(edgeHits().filter((e) => !e.classes.has("is-inactive")).length, 15);
@@ -366,4 +384,4 @@ for (const fps of [20, 30, 60, 120]) {
   assert.ok(Math.abs(spring.step(0.016, true) - 140) < 1e-8);
 }
 assert.ok(Math.max(...finalDistances) - Math.min(...finalDistances) < 0.01);
-console.log("地图与惯性回归通过：73 人物全直连标签、角度展开、人名与连线分离、背景线禁点、85 关系双端取景/关闭返回、并行关系、拖动与弹簧边界。");
+console.log(`地图与惯性回归通过：${nodes.length} 节点全直连标签、角度展开、人名与连线分离、背景线禁点、${links.length} 关系双端取景/关闭返回、并行关系、拖动与弹簧边界。`);

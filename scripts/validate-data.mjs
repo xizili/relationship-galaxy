@@ -64,8 +64,8 @@ for (const [index, link] of links.entries()) {
 
 const source = JSON.parse(readFileSync(new URL("../src/xmind-source.json", import.meta.url), "utf8"));
 const visibleSourceTopics = source.topics.filter((topic) => topic.kind !== "empty");
-assert.equal(nodes.length, visibleSourceTopics.length, "所有有效 XMind 节点均须展示");
-assert.equal(links.length, source.relationships.length, "不能漏掉或增造 XMind 关系");
+assert.equal(nodes.filter((node) => node.origin !== "node-notes").length, visibleSourceTopics.length, "所有有效 XMind 节点均须展示");
+assert.equal(links.filter((link) => link.origin !== "node-notes").length, source.relationships.length, "不能漏掉或增造 XMind 关系");
 const sourceKeys = new Map(source.topics.map((topic) => [topic.id, topic.key]));
 const exportedNodes = new Map(nodes.map((node) => [node.sourceId, node]));
 const exportedLinks = new Map(links.map((link) => [link.id, link]));
@@ -85,8 +85,22 @@ for (const relation of source.relationships) {
   assert.equal(link.target, sourceKeys.get(start && !end ? relation.end1Id : relation.end2Id));
 }
 assert.equal(nodes.filter((node) => node.kind === "person").length, 72);
-assert.equal(nodes.filter((node) => node.kind === "topic").length, 1);
-assert.equal(links.length, 85);
+assert.equal(nodes.filter((node) => node.kind === "topic").length, 2);
+assert.equal(links.length, 88);
+const topic = nodes.find((node) => node.id === "own-children");
+assert.equal(topic.cn, "研究自家小孩");
+assert.equal(topic.kind, "topic");
+assert.equal(topic.birthYear, null);
+assert.equal(topic.origin, "node-notes");
+const spokes = links.filter((link) => link.source === topic.id || link.target === topic.id);
+assert.deepEqual(spokes.map((link) => link.source).sort(), ["bateson", "klein", "piaget"]);
+for (const link of spokes) {
+  assert.equal(link.target, topic.id);
+  assert.equal(link.type, "topic");
+  assert.equal(link.origin, "node-notes");
+  assert.ok(link.directed && !link.bidirectional && link.fullText);
+  assert.ok(nodes.find((node) => node.id === link.source).sourceText.includes(topic.cn));
+}
 const isolated = [...degrees.entries()].filter(([, degree]) => degree === 0).map(([id]) => id).sort();
 assert.deepEqual(isolated, ["mcculloch", "smith"], "保留源图孤立人物");
 assert.equal(links.filter((link) => link.source === "cybernetics" || link.target === "cybernetics").length, 4);
@@ -103,9 +117,9 @@ while (pending.size) {
   }
   componentSizes.push(size);
 }
-assert.deepEqual(componentSizes.sort((a, b) => b - a), [46, 9, 7, 5, 2, 2, 1, 1]);
+assert.deepEqual(componentSizes.sort((a, b) => b - a), [47, 9, 7, 5, 2, 2, 1, 1]);
 
-console.log(`数据概览：72 位人物、1 个主题，${links.length} 条关系、${componentSizes.length} 个独立网络（含孤点）。`);
+console.log(`数据概览：72 位人物、2 个主题，${links.length} 条关系、${componentSizes.length} 个独立网络（含孤点）。`);
 warnings.forEach((warning) => console.warn(`提醒：${warning}`));
 
 if (errors.length) {

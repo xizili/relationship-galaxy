@@ -242,6 +242,7 @@ function originalRelationOrder(link) {
 }
 
 function renderNodeProvenance(node) {
+  if (node.origin === "node-notes") return "";
   const citations = (node.biographySources ?? []).map((source) =>
     `<a href="${escapeHtml(source.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(source.label)}</a>`
   ).join(" · ");
@@ -579,14 +580,14 @@ function renderOverviewPanel() {
     </div>
     <h2>关系星云</h2>
     <p class="latin-name">${nodes.length} nodes · ${links.length} relations</p>
-    <p class="role">${sourceSummary.people} 位人物与 ${sourceSummary.topics} 个主题，包含独立的小网络。由 XMind 节点与显式关系直接整理。</p>
+    <p class="role">${sourceSummary.people} 位人物与 ${sourceSummary.topics} 个主题，包含独立的小网络。图谱依据 XMind 原图和人物注释整理。</p>
     <div class="panel-stats">
       ${statButton("people", `${sourceSummary.people} 个人物 + ${sourceSummary.topics} 个主题`)}
       <span title="关系总数">${links.length} 条关系</span>
       ${statButton("groups", `${groupStats().length} 个领域`)}
       ${statButton("relation-types", `${relationTypeCount} 类关系`)}
     </div>
-    <p class="source-note">星形代表主题。银河中，银色末梢表示关系指向，可为单侧、双侧或无末梢。主分类用于导航，人物卡另保留跨领域标签。关系方向与完整注释保留原图记录，不等同于逐条完成史实考证。</p>
+    <p class="source-note">星形代表主题。银河中，银色末梢表示关系指向，可为单侧、双侧或无末梢。主分类用于导航，人物卡另保留跨领域标签。从人物注释提取的关系会单独标明。图谱中的记录未经逐条史实考证。</p>
     ${renderOverviewSection()}
   `;
   localizeElement(detailPanelContent);
@@ -966,6 +967,8 @@ function updateHighlights() {
     adjacentLinks(selectedNodeId).forEach((link) => {
       connected.add(link.source);
       connected.add(link.target);
+      // A topic spans fields. Keep the focused end and its topic links visible.
+      if (link.type === "topic") activeSet.add(getOtherNodeId(link, selectedNodeId));
     });
   }
 
@@ -1149,8 +1152,9 @@ function renderRelationList(nodeId) {
               <span class="relation-dot" style="--relation-color:${color}"></span>
               <span>
                 <strong>${relationDirectionMark(link, nodeId)} ${escapeHtml(nodeName(otherNode))}${link.projected ? " · 经主题节点" : ""}</strong>
-                <small class="original-endpoints">原图：${escapeHtml(originalRelationOrder(link))}</small>
+                ${link.origin === "node-notes" ? "" : `<small class="original-endpoints">原图：${escapeHtml(originalRelationOrder(link))}</small>`}
                 <small>${escapeHtml(relationFullText(link))}</small>
+                ${link.origin === "node-notes" ? '<small class="original-endpoints">摘自人物注释</small>' : ""}
               </span>
             </button>
           `;
@@ -1227,12 +1231,12 @@ function renderLinkPanel(link) {
     <h2>${escapeHtml(nodeName(source))} ${link.directed ? "→" : link.bidirectional ? "↔" : "—"} ${escapeHtml(nodeName(target))}</h2>
     <p class="latin-name">${escapeHtml(otherName(source))} / ${escapeHtml(otherName(target))}</p>
     <p class="role">${escapeHtml(linkLabel(link))}</p>
-    <p class="original-endpoints">原图端点顺序：${escapeHtml(originalRelationOrder(link))}</p>
+    ${link.origin === "node-notes" ? "" : `<p class="original-endpoints">原图端点顺序：${escapeHtml(originalRelationOrder(link))}</p>`}
     <p class="summary">${escapeHtml(relationFullText(link))}</p>
     <div class="evidence-status">
       <span>${escapeHtml(relationLabel(link.type))}</span>
       <span>${link.directed ? "单向箭头" : link.bidirectional ? "双向箭头" : "无向连线"}</span>
-      <span>${link.sourceAnnotated === false ? "原图直连，未写关系文字" : "XMind 完整原文"}</span>
+      <span>${link.origin === "node-notes" ? "摘自人物注释" : link.sourceAnnotated === false ? "原图直连，未写关系文字" : "XMind 完整原文"}</span>
     </div>
     <div class="relation-actions">
       <button type="button" data-focus-node="${source.id}">${escapeHtml(nodeName(source))}</button>
@@ -1285,6 +1289,7 @@ function normalize(value) {
   return value
     .toLowerCase()
     .normalize("NFKD")
+    .replaceAll("’", "'")
     .replace(/[\u0300-\u036f]/g, "");
 }
 
@@ -1331,8 +1336,10 @@ function renderSearchResults(query) {
     return;
   }
 
+  const exactTitle = (node) => normalize(node.cn) === q || normalize(node.name) === q;
   const nodeMatches = nodes
     .filter((node) => nodeSearchText(node).includes(q))
+    .sort((a, b) => Number(exactTitle(b)) - Number(exactTitle(a)))
     .slice(0, 6)
     .map((node) => ({ kind: "node", node }));
 
@@ -1355,7 +1362,7 @@ function renderSearchResults(query) {
         const node = item.node;
         return `
           <button type="button" data-search-node="${node.id}">
-            <strong>${escapeHtml(nodeName(node))}</strong>
+            <strong>${node.kind === "topic" ? "★ " : ""}${escapeHtml(nodeName(node))}</strong>
             <span>${escapeHtml(nodeInfo(node, "role"))}</span>
           </button>
         `;

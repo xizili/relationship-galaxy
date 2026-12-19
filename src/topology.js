@@ -248,7 +248,7 @@ export function initTopology({
     overviewPositions = layoutIslands({
       x: 24, y: topInset + 12,
       // Keep the world stable when a sidebar opens. Only the camera's visible
-      // area changes; do not squash 73 people into the remaining phone strip.
+      // area changes; do not squash the graph into the remaining phone strip.
       width: width - 70,
       height: Math.max(260, height - 78 - topInset - 24),
       footprints: new Map([...nodeLayouts].map(([id, layout]) => [id, layout.footprint]))
@@ -601,7 +601,8 @@ export function initTopology({
       if (link.bidirectional) record.visiblePath.setAttribute("marker-start", marker);
       record.labelGroup.classList.toggle("is-visible", connected || selected);
       record.labelGroup.classList.toggle("is-hidden", hidden);
-      record.labelText.textContent = connected ? (getLanguage() === "en" ? compactLabel(linkLabel(link), 11, 28) : compactMapRelation(linkLabel(link))) : record.displayLabel;
+      // Budget around 150px for a caption on a short spoke in either language.
+      record.labelText.textContent = connected ? (getLanguage() === "en" ? compactLabel(linkLabel(link), 11, 18) : compactMapRelation(linkLabel(link))) : record.displayLabel;
       const captionWidth = connected ? Math.max(48, Array.from(record.labelText.textContent).length * (getLanguage() === "en" ? 7 : 12) + 20) : record.labelWidth;
       record.labelGroup.children[0].setAttribute("width", captionWidth);
       record.labelGroup.children[0].setAttribute("x", -captionWidth / 2);

@@ -1,4 +1,16 @@
 {
+  "piaget-own-children": {
+    "shortLabel": "Topic connection",
+    "fullText": "Jean Piaget studied his own children."
+  },
+  "klein-own-children": {
+    "shortLabel": "Topic connection",
+    "fullText": "Melanie Klein studied her own children."
+  },
+  "bateson-own-children": {
+    "shortLabel": "Topic connection",
+    "fullText": "Gregory Bateson studied his own children."
+  },
   "a9c35e20-03c8-4157-9c15-978ba8957c3b": {
     "shortLabel": "Intellectual mentor; humanistic psychoanalysis",
     "fullText": "One of Erich Fromm's two intellectual mentors; attention to how social life shapes people inspired Fromm to establish ‘humanistic psychoanalysis’."
